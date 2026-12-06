@@ -4,5 +4,6 @@
 <resources>
     <string name="shortcut_new_chat">New chat</string>
     <string name="shortcut_voice_input">Voice input</string>
+    <string name="shortcut_voice_call">Voice call</string>
     <string name="tile_new_chat">New chat</string>
 </resources>

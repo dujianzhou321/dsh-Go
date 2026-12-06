@@ -218,6 +218,20 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
               onTap: () => unawaited(showCallBackdropSheet(context)),
             ),
             SettingsSwitchTile(
+              key: const ValueKey('speech-call-auto-start'),
+              title: l10n.speechCallAutoStart,
+              subtitle: l10n.speechCallAutoStartHint,
+              value: call.autoStart,
+              onChanged: (on) => unawaited(calls.edit((saved) => saved.copyWith(autoStart: on))),
+            ),
+            SettingsSwitchTile(
+              key: const ValueKey('speech-call-auto-end'),
+              title: l10n.speechCallAutoEnd,
+              subtitle: l10n.speechCallAutoEndHint,
+              value: call.autoEnd,
+              onChanged: (on) => unawaited(calls.edit((saved) => saved.copyWith(autoEnd: on))),
+            ),
+            SettingsSwitchTile(
               key: const ValueKey('speech-call-barge-in'),
               title: l10n.speechCallBargeIn,
               subtitle: l10n.speechCallBargeInHint,

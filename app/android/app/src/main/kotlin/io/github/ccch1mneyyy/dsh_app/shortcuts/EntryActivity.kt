@@ -85,6 +85,7 @@ class EntryActivity : Activity() {
     companion object {
         const val ACTION_NEW_CHAT = "io.github.ccch1mneyyy.dsh_app.action.NEW_CHAT"
         const val ACTION_VOICE = "io.github.ccch1mneyyy.dsh_app.action.VOICE_INPUT"
+        const val ACTION_VOICE_CALL = "io.github.ccch1mneyyy.dsh_app.action.VOICE_CALL"
         const val ACTION_OPEN_CHAT = "io.github.ccch1mneyyy.dsh_app.action.OPEN_CHAT"
         const val ACTION_SCREENSHOT = "io.github.ccch1mneyyy.dsh_app.action.SCREENSHOT"
         const val ACTION_COMPANION_TASK = "io.github.ccch1mneyyy.dsh_app.action.OPEN_COMPANION_TASK"
@@ -100,6 +101,7 @@ class EntryActivity : Activity() {
         fun kindOf(action: String?): String? = when (action) {
             ACTION_NEW_CHAT -> ShortcutsPlugin.KIND_NEW
             ACTION_VOICE -> ShortcutsPlugin.KIND_VOICE
+            ACTION_VOICE_CALL -> ShortcutsPlugin.KIND_VOICE_CALL
             ACTION_OPEN_CHAT -> ShortcutsPlugin.KIND_CHAT
             ACTION_SCREENSHOT -> ShortcutsPlugin.KIND_SCREENSHOT
             ACTION_COMPANION_TASK -> ShortcutsPlugin.KIND_COMPANION_TASK

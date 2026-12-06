@@ -121,6 +121,11 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
   Timer? _leave;
   DateTime? _since;
   CallPhase _shown = CallPhase.starting;
+
+  /// 通话设置「说完就挂断」: has she answered once in this call, and the timer
+  /// that ends the call when the microphone is open again after that.
+  bool _answered = false;
+  Timer? _autoEnd;
   void Function(UsageOutcome, {UsageOperation? actual})? _callConnect;
   void Function(UsageOutcome, {UsageOperation? actual})? _callSession;
 
@@ -294,6 +299,19 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
       _callConnect = null;
       _callSession = ref.read(usageStatsProvider.notifier).beginOperation(UsageOperation.callSession);
     }
+    // 说完就挂断: one answer, then the call ends at the next pause, so the
+    // microphone stops instead of recording whatever is around.
+    if (phase == CallPhase.speaking) _answered = true;
+    if (_answered && phase == CallPhase.listening && _autoEnd == null && ref.read(callSettingsProvider).autoEnd) {
+      _autoEnd = Timer(const Duration(milliseconds: 1500), () {
+        _autoEnd = null;
+        if (mounted && _call.phase == CallPhase.listening) _hangUp();
+      });
+    }
+    if (_autoEnd != null && phase != CallPhase.listening) {
+      _autoEnd!.cancel();
+      _autoEnd = null;
+    }
     if (phase == CallPhase.ended) {
       final why = _call.ended;
       _callConnect?.call(switch (why) {
@@ -399,11 +417,14 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     _call
       ..removeListener(_changed)
       ..dispose();
+    _autoEnd?.cancel();
     _scene.dispose();
     super.dispose();
   }
 
   void _hangUp() {
+    _autoEnd?.cancel();
+    _autoEnd = null;
     // Heard as the microphone closing (_arrived).
     Feel.haptic(Haptic.thud);
     _call.hangUp();

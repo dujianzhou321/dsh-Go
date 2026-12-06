@@ -165,7 +165,7 @@ class ShortcutsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
             if (ready) methods.invokeMethod("entry", event) else pending += event
             return true
         }
-        if (kind != KIND_NEW && kind != KIND_VOICE && kind != KIND_CHAT) return true
+        if (kind != KIND_NEW && kind != KIND_VOICE && kind != KIND_VOICE_CALL && kind != KIND_CHAT) return true
         val sessionId = intent.getStringExtra(EXTRA_SESSION)
         if (kind == KIND_CHAT && sessionId.isNullOrEmpty()) return true
         val event = mapOf(
@@ -194,6 +194,7 @@ class ShortcutsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
 
         const val KIND_NEW = "new"
         const val KIND_VOICE = "voice"
+        const val KIND_VOICE_CALL = "voice_call"
         const val KIND_CHAT = "chat"
         const val KIND_SCREENSHOT = "screenshot"
         const val KIND_COMPANION_TASK = "companion_task"
@@ -201,8 +202,8 @@ class ShortcutsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
         const val MAX_RECENT = 3
         const val RECENT_PREFIX = "chat:"
 
-        /** 新对话 and 语音输入 in res/xml/shortcuts.xml. */
-        private const val STATIC_SHORTCUTS = 2
+        /** 新对话, 语音输入 and 语音通话 in res/xml/shortcuts.xml. */
+        private const val STATIC_SHORTCUTS = 3
 
         /** Per process, never leaves it: proves an entry came through [EntryActivity]. */
         val token: String by lazy { UUID.randomUUID().toString() }

@@ -6,7 +6,8 @@
 //                      its replay; a lone character card → 酒馆; anything
 //                      else → 新对话 with the text and attachments in the
 //                      composer, not sent
-//   launcher shortcut  新对话 / 语音输入 → 新对话 (listening) · a recent
+//   launcher shortcut  新对话 / 语音输入 → 新对话 (listening) · 语音通话 → a call
+//                      with the conversation on screen · a recent
 //                      conversation → that conversation, on its host
 //   Quick Settings     新对话
 //   pet screenshot     新对话 with the image attached, focused and unsent
@@ -40,6 +41,7 @@ import '../../state/compose_inbox.dart';
 import '../../state/draft_store.dart';
 import '../../state/hosts_state.dart';
 import '../../state/sessions_state.dart';
+import '../../state/voice_call_request.dart';
 import '../common/discard_guard.dart';
 import '../companion/companion_page.dart';
 import '../companion/companion_tasks_page.dart';
@@ -158,6 +160,12 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
         // intent can arrive a beat before Flutter hears it is resumed.
         if (voice) await _untilResumed();
         if (mounted) await _compose(ComposeRequest(text: text, voice: voice));
+      case VoiceCallEntry():
+        // The call needs the microphone and the chat on screen, like dictation.
+        await _untilResumed();
+        if (mounted && await _showChat()) {
+          ref.read(voiceCallRequestProvider.notifier).fire();
+        }
       case ScreenshotEntry(:final path):
         final draft = ref.read(draftStoreProvider).drafts['new'];
         // Reuse share intake's validation and cache cleanup; unlike an opened

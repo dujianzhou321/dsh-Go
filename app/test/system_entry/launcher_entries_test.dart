@@ -51,6 +51,7 @@ void main() {
     test('new, voice and a conversation on its host', () {
       expect(LauncherEntry.parse({'kind': 'new'}), isA<NewChatEntry>().having((e) => e.voice, 'voice', isFalse));
       expect(LauncherEntry.parse({'kind': 'voice'}), isA<NewChatEntry>().having((e) => e.voice, 'voice', isTrue));
+      expect(LauncherEntry.parse({'kind': 'voice_call'}), isA<VoiceCallEntry>());
       final chat = LauncherEntry.parse({'kind': 'chat', 'sessionId': 's1', 'host': const HostRef.ssh('box').encode()});
       expect(chat, isA<OpenChatEntry>());
       chat as OpenChatEntry;

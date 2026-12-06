@@ -1,5 +1,5 @@
 // The ways in from outside the app other than links and
-// shares — the launcher icon's long-press shortcuts (新对话, 语音输入, the
+// shares — the launcher icon's long-press shortcuts (新对话, 语音输入, 语音通话, the
 // three latest conversations), the Quick Settings tile (新对话), and a
 // screenshot taken explicitly from the floating pet. Native
 // side: android/.../shortcuts/ (EntryActivity, ShortcutsPlugin — MethodChannel
@@ -35,6 +35,7 @@ sealed class LauncherEntry {
     return switch (raw['kind']) {
       'new' => NewChatEntry(text: text),
       'voice' => NewChatEntry(voice: true, text: text),
+      'voice_call' => const VoiceCallEntry(),
       'companion_assistant' => CompanionAssistantEntry(
         page: raw['page'] is String ? raw['page'] as String : null,
         returnToApp: raw['returnToApp'] == true,
@@ -73,6 +74,12 @@ class NewChatEntry extends LauncherEntry {
   final String text;
 
   final bool voice;
+}
+
+/// The 语音通话 shortcut: a call with the conversation on screen, the header's
+/// 语音通话 key from outside the app (ui/shell/system_entry_host.dart).
+class VoiceCallEntry extends LauncherEntry {
+  const VoiceCallEntry();
 }
 
 /// The Android digital assistant opened the room, optionally with a system Assist snapshot.

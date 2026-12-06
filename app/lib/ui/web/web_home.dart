@@ -362,6 +362,9 @@ class _WebEntryHostState extends ConsumerState<WebEntryHost> {
               : null;
           await _compose(request);
         }
+      case VoiceCallEntry():
+        // The call is a native chat page; in web mode the shortcut just opened the app.
+        break;
       case ScreenshotEntry(:final path):
         await _onShare(
           IncomingShare(

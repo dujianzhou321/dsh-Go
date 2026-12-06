@@ -57,6 +57,8 @@ import '../../state/session_modes.dart';
 import '../../state/sessions_state.dart';
 import '../../state/settings_state.dart';
 import '../../state/usage_state.dart';
+import '../../state/voice_call_request.dart';
+import '../../speech/speech_settings.dart';
 import '../../state/voice_state.dart';
 import '../../state/voice_model_state.dart';
 import '../../state/voice_settings.dart';
@@ -218,7 +220,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _scheduleInteraction();
+    if (state == AppLifecycleState.resumed) {
+      _scheduleInteraction();
+      // 打开就通话: also when the app comes back to the front (woken by voice,
+      // or after the last call hung itself up).
+      _autoCallIfWanted();
+    }
+  }
+
+  /// Settings › 语音 › 通话设置: 「打开就通话」 starts a call with this
+  /// conversation whenever the app is opened or brought back.
+  void _autoCallIfWanted() {
+    if (_inCall) return;
+    unawaited(() async {
+      final call = await ref.read(callSettingsProvider.notifier).ready();
+      if (!mounted || !call.autoStart || _inCall) return;
+      ref.read(voiceCallRequestProvider.notifier).fire();
+    }());
   }
 
   @override
@@ -407,12 +425,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// 没有会话时的错误(建会话失败),会话内的错误走 ChatState.error。
   String? _localError;
 
+  /// 设置里的「打开即通话」只在这个进程里试一次。
+  static bool _autoCallStarted = false;
+
+  /// 通话页开着时，回到前台不再开第二通。
+  bool _inCall = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scheduleInteraction();
     ref.listenManual(currentSessionProvider, (_, _) => _scheduleInteraction());
+    // The launcher's 语音通话 shortcut: the call this page's header key starts.
+    ref.listenManual(voiceCallRequestProvider, (_, _) => _callFromHeader());
+    // Settings › 语音 › 通话设置: open straight into a call, once per run.
+    if (!_autoCallStarted) {
+      _autoCallStarted = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final call = await ref.read(callSettingsProvider.notifier).ready();
+        if (mounted && call.autoStart) ref.read(voiceCallRequestProvider.notifier).fire();
+      });
+    }
     _voice = VoiceInputController(
       input: _input,
       bridge: ref.read(voiceBridgeProvider),
@@ -1541,6 +1575,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// 「语音通话」 with this conversation (a new chat gets its conversation
   /// with the first thing said); [ownsDraft]: still the conversation it was asked from.
   Future<void> _startCall(bool Function() ownsDraft) async {
+    if (_inCall) return;
+    _inCall = true;
+    try {
+      await _startCallInner(ownsDraft);
+    } finally {
+      _inCall = false;
+    }
+  }
+
+  Future<void> _startCallInner(bool Function() ownsDraft) async {
     final host = ref.read(activeHostProvider);
     // Dictation gives the microphone back first (what it heard so far goes, as on a draft switch).
     await _voice.cancel();
