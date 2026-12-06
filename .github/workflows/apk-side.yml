@@ -28,6 +28,8 @@ jobs:
       - name: Check the runtime bundle
         run: python3 -I tooling/check_runtime_bundle.py arm64
 
+      - uses: android-actions/setup-android@v3
+
       - name: Pinned NDK for libtawcroot
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
