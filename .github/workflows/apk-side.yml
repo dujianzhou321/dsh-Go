@@ -1,0 +1,59 @@
+name: apk-side
+
+# Builds a side APK (package ...dsh_app.test, own data) on GitHub's runners, so a
+# change can be tried on the phone without a build machine at home.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Bundled runtime (arm64)
+        run: runtime/build-runtime.sh arm64-v8a
+
+      - name: Check the runtime bundle
+        run: python3 -I tooling/check_runtime_bundle.py arm64
+
+      - name: Pinned NDK for libtawcroot
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "ndk;28.2.13676358" >/dev/null
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.7'
+          cache: true
+
+      - name: Dependencies
+        run: cd app && flutter pub get
+
+      - name: Build the side APK
+        run: bash tooling/build-apk.sh --no-companion --side
+
+      - name: Release the APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "ci-${{ github.run_number }}" \
+            app/build/app/outputs/flutter-apk/app-arm64-release.apk \
+            --title "ci-${{ github.run_number }}" \
+            --notes "side build ${{ github.sha }}" --latest=false
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-arm64-side
+          path: app/build/app/outputs/flutter-apk/app-arm64-release.apk
+          retention-days: 7
