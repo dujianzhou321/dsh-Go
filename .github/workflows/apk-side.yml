@@ -20,8 +20,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Bundled runtime (arm64)
-        run: runtime/build-runtime.sh arm64-v8a
+      - name: Bundled runtime (built on main)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh run download 47630548270 -n runtime-arm64-v8a -D runtime/out/arm64-v8a --repo ${{ github.repository }}
 
       - name: Check the runtime bundle
         run: python3 -I tooling/check_runtime_bundle.py arm64
